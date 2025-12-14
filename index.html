@@ -118,6 +118,7 @@
     /* Memory Card */
     .memory-card {
       width: 480px;
+      height: 640px;
       background: rgba(18, 18, 24, 0.9);
       border-radius: 16px;
       overflow: hidden;
@@ -125,12 +126,14 @@
       box-shadow:
         0 40px 80px -20px rgba(0, 0, 0, 0.7),
         0 0 1px rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
     }
 
     .memory-image-container {
       position: relative;
       width: 100%;
-      height: 540px;
+      flex: 1;
       overflow: hidden;
       background: #0a0a0f;
     }
@@ -159,8 +162,10 @@
 
     .memory-content {
       padding: 24px 28px 28px;
-      position: relative;
-      margin-top: -40px;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
       z-index: 2;
     }
 
@@ -698,11 +703,12 @@
     memoryCaption.textContent = memory.caption;
     currentEl.textContent = currentIndex + 1;
 
-    gsap.set(card, { opacity: 0, scale: 0.94, y: 20, filter: 'blur(12px)' });
+    gsap.set(card, { opacity: 0, scale: 0.94, y: 20, x: 0, filter: 'blur(12px)' });
     gsap.to(card, {
       opacity: 1,
       scale: 1,
       y: 0,
+      x: 0,
       filter: 'blur(0px)',
       duration: 1.2,
       ease: 'power2.out'
@@ -724,9 +730,11 @@
       targetRed = 0;
     }
 
-    // Fade out card
+    // Fade out card with horizontal movement
+    const xOffset = action === 'release' ? -120 : 120;
     gsap.to(card, {
       opacity: 0,
+      x: xOffset,
       scale: 0.96,
       filter: 'blur(8px)',
       duration: 0.8,
