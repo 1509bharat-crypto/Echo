@@ -59,6 +59,7 @@
       width: 100%;
       height: 100%;
       z-index: 0;
+      opacity: 0.5;
     }
 
     .container {
@@ -68,6 +69,7 @@
       flex-direction: column;
       align-items: center;
       gap: 44px;
+      margin-top: 54px;
     }
 
     /* Progress indicator */
@@ -175,6 +177,37 @@
       color: rgba(255, 255, 255, 0.45);
       letter-spacing: 0.03em;
       line-height: 1.5;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 32px;
+      z-index: 100;
+    }
+
+    /* Logo */
+    .logo {
+      width: 120px;
+      height: auto;
+      opacity: 0.9;
+      transition: opacity 0.3s ease;
+    }
+
+    .logo:hover {
+      opacity: 1;
+    }
+
+    .logo img {
+      width: 100%;
+      height: auto;
+      display: block;
     }
 
     /* Actions */
@@ -360,10 +393,7 @@
 
     /* Logo */
     .logo {
-      position: fixed;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%);
+      position: relative;
       font-family: 'Lato', sans-serif;
       font-size: 10px;
       font-weight: 700;
@@ -375,9 +405,6 @@
 
     /* Reset button */
     .btn-reset {
-      position: fixed;
-      top: 28px;
-      right: 28px;
       padding: 12px 22px;
       border-radius: 50px;
       border: 1px solid rgba(255,255,255,0.06);
@@ -390,7 +417,6 @@
       color: rgba(255,255,255,0.3);
       cursor: pointer;
       transition: all 0.4s ease;
-      z-index: 30;
     }
 
     .btn-reset:hover {
@@ -407,12 +433,18 @@
   <!-- WebGL Background -->
   <canvas id="bgCanvas"></canvas>
 
-  <button class="btn-reset" id="resetBtn">Start over</button>
-
-  <div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">
+      <img src="echo logo svg.svg" alt="Echo">
+    </div>
     <div class="progress" id="progress">
       <span id="current">1</span> of <span id="total">20</span>
     </div>
+    <button class="btn-reset" id="resetBtn">Start over</button>
+  </div>
+
+  <div class="container">
 
     <div class="memory-card" id="card">
       <div class="memory-image-container">
@@ -467,8 +499,6 @@
       <p id="reflectionText"></p>
     </div>
   </div>
-
-  <div class="logo">Echo</div>
 
 <script>
   // WebGL Background - Ripple circles
@@ -710,8 +740,8 @@
       y: 0,
       x: 0,
       filter: 'blur(0px)',
-      duration: 1.2,
-      ease: 'power2.out'
+      duration: 1.4,
+      ease: 'power3.out'
     });
   }
 
@@ -731,14 +761,14 @@
     }
 
     // Fade out card with horizontal movement
-    const xOffset = action === 'release' ? -120 : 120;
+    const xOffset = action === 'release' ? -140 : 140;
     gsap.to(card, {
       opacity: 0,
       x: xOffset,
-      scale: 0.96,
-      filter: 'blur(8px)',
-      duration: 0.8,
-      ease: 'power2.inOut',
+      scale: 0.94,
+      filter: 'blur(10px)',
+      duration: 0.9,
+      ease: 'power3.inOut',
       onComplete: () => {
         currentIndex++;
 

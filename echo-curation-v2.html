@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Echo — Curate Your Legacy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:wght@500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Lato', sans-serif;
+      background: #08080c;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Film grain overlay */
+    .grain {
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      opacity: 0.035;
+      z-index: 1000;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      animation: grain 0.5s steps(1) infinite;
+    }
+
+    @keyframes grain {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-2%, -2%); }
+      20% { transform: translate(2%, 2%); }
+      30% { transform: translate(-1%, 1%); }
+      40% { transform: translate(1%, -1%); }
+      50% { transform: translate(-2%, 2%); }
+      60% { transform: translate(2%, -2%); }
+      70% { transform: translate(0, 2%); }
+      80% { transform: translate(-2%, 0); }
+      90% { transform: translate(2%, 1%); }
+    }
+
+    /* WebGL Background */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 44px;
+    }
+
+    /* Progress indicator */
+    .progress {
+      font-family: 'Special Elite', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.25);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+    }
+
+    .progress span {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Reflection prompt */
+    .reflection {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      background: rgba(8, 8, 12, 0.85);
+    }
+
+    .reflection-content {
+      text-align: center;
+      max-width: 400px;
+      padding: 40px;
+    }
+
+    .reflection p {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.75);
+      font-style: italic;
+      letter-spacing: 0.01em;
+      line-height: 1.6;
+    }
+
+    /* Memory Card */
+    .memory-card {
+      width: 360px;
+      background: rgba(18, 18, 24, 0.9);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      box-shadow: 
+        0 40px 80px -20px rgba(0, 0, 0, 0.7),
+        0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .memory-image-container {
+      position: relative;
+      width: 100%;
+      height: 440px;
+      overflow: hidden;
+      background: #0a0a0f;
+    }
+
+    .memory-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.8) contrast(1.02) brightness(0.95);
+      transition: filter 0.6s ease;
+    }
+
+    /* Photo vignette + fade effect */
+    .memory-image-container::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(ellipse at center, transparent 30%, rgba(8, 8, 12, 0.4) 100%),
+        linear-gradient(to bottom, transparent 60%, rgba(18, 18, 24, 0.95) 100%);
+      pointer-events: none;
+    }
+
+    .memory-content {
+      padding: 24px 28px 28px;
+      position: relative;
+      margin-top: -40px;
+      z-index: 2;
+    }
+
+    .memory-caption {
+      font-family: 'Special Elite', monospace;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      letter-spacing: 0.03em;
+      line-height: 1.5;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 100px;
+      align-items: center;
+    }
+
+    .action-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .action-label {
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.25);
+      transition: color 0.4s ease;
+      order: 2;
+    }
+
+    .btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+      cursor: pointer;
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      order: 1;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: transparent;
+      transition: all 0.5s ease;
+      transform: scale(0.8);
+      opacity: 0;
+    }
+
+    .btn svg {
+      width: 24px;
+      height: 24px;
+      stroke: rgba(255, 255, 255, 0.4);
+      stroke-width: 1.5;
+      fill: none;
+      transition: all 0.4s ease;
+    }
+
+    .btn-release:hover {
+      border-color: rgba(227, 69, 32, 0.5);
+      transform: scale(1.1);
+    }
+
+    .btn-release:hover::before {
+      background: rgba(227, 69, 32, 0.1);
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .btn-release:hover svg {
+      stroke: #e34520;
+    }
+
+    .action-wrapper:hover .action-label {
+      color: rgba(227, 69, 32, 0.8);
+    }
+
+    .action-wrapper:last-child:hover .action-label {
+      color: rgba(69, 135, 227, 0.8);
+    }
+
+    .btn-preserve:hover {
+      border-color: rgba(69, 135, 227, 0.5);
+      transform: scale(1.1);
+    }
+
+    .btn-preserve:hover::before {
+      background: rgba(69, 135, 227, 0.1);
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .btn-preserve:hover svg {
+      stroke: #4587e3;
+    }
+
+    /* End Message */
+    .end-message {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.85);
+      display: none;
+      max-width: 380px;
+      padding: 20px;
+    }
+
+    .end-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .end-icon svg {
+      width: 28px;
+      height: 28px;
+      stroke: rgba(255, 255, 255, 0.5);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .end-message h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+    }
+
+    .end-message p {
+      font-family: 'Lato', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.4);
+      line-height: 1.75;
+    }
+
+    .stats {
+      margin-top: 36px;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      justify-content: center;
+      gap: 56px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .stat-number.released {
+      color: rgba(227, 69, 32, 0.7);
+    }
+
+    .stat-number.preserved {
+      color: rgba(69, 135, 227, 0.7);
+    }
+
+    .stat-label {
+      font-family: 'Special Elite', monospace;
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.3);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    /* Logo */
+    .logo {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: rgba(255,255,255,0.15);
+      text-transform: uppercase;
+      z-index: 20;
+    }
+
+    /* Reset button */
+    .btn-reset {
+      position: fixed;
+      top: 28px;
+      right: 28px;
+      padding: 12px 22px;
+      border-radius: 50px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+      font-family: 'Lato', sans-serif;
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.3);
+      cursor: pointer;
+      transition: all 0.4s ease;
+      z-index: 30;
+    }
+
+    .btn-reset:hover {
+      background: rgba(255,255,255,0.04);
+      border-color: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.55);
+    }
+
+    /* Keyboard hints */
+    .keyboard-hints {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .key {
+      font-family: 'Lato', sans-serif;
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.2);
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="grain"></div>
+
+  <!-- WebGL Background -->
+  <canvas id="bgCanvas"></canvas>
+
+  <button class="btn-reset" id="resetBtn">Start over</button>
+
+  <div class="container">
+    <div class="progress" id="progress">
+      <span id="current">1</span> of <span id="total">20</span>
+    </div>
+
+    <div class="memory-card" id="card">
+      <div class="memory-image-container">
+        <img class="memory-image" id="memoryImage" src="" alt="Memory">
+      </div>
+      <div class="memory-content">
+        <div class="memory-caption" id="memoryCaption"></div>
+      </div>
+    </div>
+
+    <div class="actions" id="actions">
+      <div class="action-wrapper">
+        <button class="btn btn-release" id="releaseBtn">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="action-label">Release</span>
+      </div>
+
+      <div class="action-wrapper">
+        <button class="btn btn-preserve" id="preserveBtn">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="action-label">Preserve</span>
+      </div>
+    </div>
+
+    <div class="end-message" id="endMessage">
+      <div class="end-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 6v6l4 2"/>
+        </svg>
+      </div>
+      <h2>Your legacy is taking shape</h2>
+      <p>You've reflected on these memories today. Return whenever you're ready to continue curating your story.</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-number released" id="releasedCount">0</div>
+          <div class="stat-label">Released</div>
+        </div>
+        <div class="stat">
+          <div class="stat-number preserved" id="preservedCount">0</div>
+          <div class="stat-label">Preserved</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reflection overlay -->
+  <div class="reflection" id="reflection">
+    <div class="reflection-content">
+      <p id="reflectionText"></p>
+    </div>
+  </div>
+
+  <div class="logo">Echo</div>
+
+  <div class="keyboard-hints">
+    <span class="key">← release</span>
+    <span class="key">preserve →</span>
+  </div>
+
+<script>
+  // WebGL Background - Ripple circles
+  const canvas = document.getElementById('bgCanvas');
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: true });
+
+  function resize() {
+    canvas.width = window.innerWidth * devicePixelRatio;
+    canvas.height = window.innerHeight * devicePixelRatio;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const vertSrc = `
+    attribute vec2 pos;
+    void main(){ gl_Position = vec4(pos, 0.0, 1.0); }
+  `;
+
+  const fragSrc = `
+    precision highp float;
+    uniform vec2 u_res;
+    uniform float u_time, u_phase, u_hover, u_fluid;
+    uniform float u_redAmount, u_blueAmount;
+
+    vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}
+    vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+    vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);}
+    vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+
+    float snoise(vec3 v){
+      const vec2 C=vec2(1./6.,1./3.);
+      const vec4 D=vec4(0.,.5,1.,2.);
+      vec3 i=floor(v+dot(v,C.yyy));
+      vec3 x0=v-i+dot(i,C.xxx);
+      vec3 g=step(x0.yzx,x0.xyz);
+      vec3 l=1.-g;
+      vec3 i1=min(g.xyz,l.zxy);
+      vec3 i2=max(g.xyz,l.zxy);
+      vec3 x1=x0-i1+C.xxx;
+      vec3 x2=x0-i2+C.yyy;
+      vec3 x3=x0-D.yyy;
+      i=mod289(i);
+      vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+      float n_=.142857142857;
+      vec3 ns=n_*D.wyz-D.xzx;
+      vec4 j=p-49.*floor(p*ns.z*ns.z);
+      vec4 x_=floor(j*ns.z);
+      vec4 y_=floor(j-7.*x_);
+      vec4 x=x_*ns.x+ns.yyyy;
+      vec4 y=y_*ns.x+ns.yyyy;
+      vec4 h=1.-abs(x)-abs(y);
+      vec4 b0=vec4(x.xy,y.xy);
+      vec4 b1=vec4(x.zw,y.zw);
+      vec4 s0=floor(b0)*2.+1.;
+      vec4 s1=floor(b1)*2.+1.;
+      vec4 sh=-step(h,vec4(0.));
+      vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
+      vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+      vec3 p0=vec3(a0.xy,h.x);
+      vec3 p1=vec3(a0.zw,h.y);
+      vec3 p2=vec3(a1.xy,h.z);
+      vec3 p3=vec3(a1.zw,h.w);
+      vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+      p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+      vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);
+      m=m*m;
+      return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+    }
+
+    float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+
+    void main(){
+      vec2 uv=gl_FragCoord.xy/u_res;
+      vec2 pos=uv-vec2(.5);
+      pos.x*=u_res.x/u_res.y;
+
+      float grid=12.;
+      vec2 gUV=floor(gl_FragCoord.xy/grid)*grid+grid*.5;
+      vec2 gPos=gUV/u_res-vec2(.5);
+      gPos.x*=u_res.x/u_res.y;
+      float gDist=length(gPos);
+
+      float dist=gDist+snoise(vec3(gPos*3.,u_time*.25))*.12*u_fluid+snoise(vec3(gPos*5.,u_time*.15))*.06*u_fluid;
+      float wave=(sin(dist*8.-u_phase*3.)*.5+.5+sin(dist*12.-u_phase*4.+1.5)*.3+.35)/1.3;
+      float fade=ss(.65,0.,gDist);
+      float bright=wave*fade;
+
+      vec2 cell=(gl_FragCoord.xy-gUV)/grid;
+      
+      // Width shrinks based on brightness (1.0 = circle, lower = thinner ellipse)
+      float widthRatio = 0.15 + bright * 0.85;
+      vec2 ellipseCell = cell * vec2(1.0 / widthRatio, 1.0);
+      
+      float r = 0.42;
+      float circ = 1.0 - ss(r - 0.05, r, length(ellipseCell));
+
+      float cT=ss(0.,.48,gDist);
+      
+      // Base white, lerp to red (release) or blue (preserve)
+      vec3 white = vec3(1.0);
+      vec3 red = vec3(0.89, 0.27, 0.13);
+      vec3 blue = vec3(0.27, 0.53, 0.89);
+      
+      vec3 col = mix(white, red, u_redAmount);
+      col = mix(col, blue, u_blueAmount);
+      
+      float n=snoise(vec3(gPos*4.,u_time*.08))*.04;
+      col+=n;
+
+      vec3 bg=vec3(.031,.031,.047);
+      gl_FragColor=vec4(mix(bg,col,circ*bright*0.7),1.);
+    }
+  `;
+
+  function createShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, createShader(gl.VERTEX_SHADER, vertSrc));
+  gl.attachShader(prog, createShader(gl.FRAGMENT_SHADER, fragSrc));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+  const posLoc = gl.getAttribLocation(prog, 'pos');
+  gl.enableVertexAttribArray(posLoc);
+  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, 'u_res');
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uPhase = gl.getUniformLocation(prog, 'u_phase');
+  const uFluid = gl.getUniformLocation(prog, 'u_fluid');
+  const uRedAmount = gl.getUniformLocation(prog, 'u_redAmount');
+  const uBlueAmount = gl.getUniformLocation(prog, 'u_blueAmount');
+
+  let redAmount = 0;
+  let blueAmount = 0;
+  let targetRed = 0;
+  let targetBlue = 0;
+
+  function render(t) {
+    const time = t * 0.001;
+    
+    // Slow easing for color transitions
+    redAmount += (targetRed - redAmount) * 0.015;
+    blueAmount += (targetBlue - blueAmount) * 0.015;
+    
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, time * 0.2);
+    gl.uniform1f(uPhase, time * 0.15);
+    gl.uniform1f(uFluid, 0.6);
+    gl.uniform1f(uRedAmount, redAmount);
+    gl.uniform1f(uBlueAmount, blueAmount);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  // Memory data
+  const memories = [
+    { image: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=400&h=600&fit=crop', caption: 'Shakshuka breakfast — February 2023' },
+    { image: 'https://images.unsplash.com/photo-1528712306091-ed0763094c98?w=400&h=600&fit=crop', caption: 'Spinach omelette — July 2023' },
+    { image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=600&fit=crop', caption: 'Turkish eggs with bread — August 2023' },
+    { image: 'https://images.unsplash.com/photo-1482049016gy-2d4785d9b5b2?w=400&h=600&fit=crop', caption: 'Avocado eggs breakfast — August 2023' },
+    { image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=600&fit=crop', caption: 'Pizza night — August 2023' },
+    { image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=600&fit=crop', caption: 'Brunch with coffee — November 2023' },
+    { image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=400&h=600&fit=crop', caption: 'Curry soup — November 2023' },
+    { image: 'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=400&h=600&fit=crop', caption: 'Lentil stew with bread — December 2023' },
+    { image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=600&fit=crop', caption: 'Ramen bowl — December 2023' },
+    { image: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400&h=600&fit=crop', caption: 'Turkish eggs — December 2023' },
+    { image: 'https://images.unsplash.com/photo-1552611052-33e04de081de?w=400&h=600&fit=crop', caption: 'Ramen with fried egg — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=400&h=600&fit=crop', caption: 'Cooking vegetables — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1484723091739-30a097e8f929?w=400&h=600&fit=crop', caption: 'Weekend brunch spread — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?w=400&h=600&fit=crop', caption: 'Avocado toast with capers — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=600&fit=crop', caption: 'Fried rice together — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=400&h=600&fit=crop', caption: 'Vegetable curry bowls — January 2024' },
+    { image: 'https://images.unsplash.com/photo-1482049016gy-2d4785d9b5b2?w=400&h=600&fit=crop', caption: 'Brunch toast — February 2024' },
+    { image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=400&h=600&fit=crop', caption: 'Stir fry noodles — March 2024' },
+    { image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=600&fit=crop', caption: 'Fried rice for two — March 2024' },
+    { image: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=400&h=600&fit=crop', caption: 'Pasta night — March 2024' }
+  ];
+
+  const reflectionPrompts = [
+    "Take a breath...",
+    "What does this moment mean to you?",
+    "Some memories are meant to be released...",
+    "What story do you want to tell?",
+    "Let yourself feel...",
+  ];
+
+  let currentIndex = 0;
+  let isAnimating = false;
+  let releasedCount = 0;
+  let preservedCount = 0;
+
+  const card = document.getElementById('card');
+  const memoryImage = document.getElementById('memoryImage');
+  const memoryCaption = document.getElementById('memoryCaption');
+  const actions = document.getElementById('actions');
+  const endMessage = document.getElementById('endMessage');
+  const releaseBtn = document.getElementById('releaseBtn');
+  const preserveBtn = document.getElementById('preserveBtn');
+  const progress = document.getElementById('progress');
+  const currentEl = document.getElementById('current');
+  const totalEl = document.getElementById('total');
+  const reflection = document.getElementById('reflection');
+  const reflectionText = document.getElementById('reflectionText');
+
+  totalEl.textContent = memories.length;
+
+  function showCard() {
+    if (currentIndex >= memories.length) {
+      showEnd();
+      return;
+    }
+
+    const memory = memories[currentIndex];
+    memoryImage.src = memory.image;
+    memoryCaption.textContent = memory.caption;
+    currentEl.textContent = currentIndex + 1;
+
+    gsap.set(card, { opacity: 0, scale: 0.94, y: 20, filter: 'blur(12px)' });
+    gsap.to(card, {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      filter: 'blur(0px)',
+      duration: 1.2,
+      ease: 'power2.out'
+    });
+  }
+
+  function hideCard(action) {
+    if (isAnimating) return;
+    isAnimating = true;
+
+    // Update counts
+    if (action === 'release') {
+      releasedCount++;
+      targetRed = 1;
+      targetBlue = 0;
+    } else {
+      preservedCount++;
+      targetBlue = 1;
+      targetRed = 0;
+    }
+
+    // Fade out card
+    gsap.to(card, {
+      opacity: 0,
+      scale: 0.96,
+      filter: 'blur(8px)',
+      duration: 0.8,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        currentIndex++;
+        
+        // Reset color after delay
+        setTimeout(() => {
+          targetRed = 0;
+          targetBlue = 0;
+        }, 400);
+
+        // Occasionally show reflection prompt (every 5 cards)
+        if (currentIndex % 5 === 0 && currentIndex < memories.length) {
+          showReflection();
+        } else {
+          isAnimating = false;
+          showCard();
+        }
+      }
+    });
+  }
+
+  function showReflection() {
+    const prompt = reflectionPrompts[Math.floor(Math.random() * reflectionPrompts.length)];
+    reflectionText.textContent = prompt;
+    
+    gsap.to(reflection, {
+      opacity: 1,
+      duration: 0.8,
+      ease: 'power2.out',
+      onComplete: () => {
+        setTimeout(() => {
+          gsap.to(reflection, {
+            opacity: 0,
+            duration: 0.8,
+            ease: 'power2.in',
+            onComplete: () => {
+              isAnimating = false;
+              showCard();
+            }
+          });
+        }, 2000);
+      }
+    });
+  }
+
+  function showEnd() {
+    gsap.to([actions, progress], { 
+      opacity: 0, 
+      duration: 0.6,
+      onComplete: () => {
+        actions.style.display = 'none';
+        progress.style.display = 'none';
+      }
+    });
+
+    document.getElementById('releasedCount').textContent = releasedCount;
+    document.getElementById('preservedCount').textContent = preservedCount;
+    
+    endMessage.style.display = 'block';
+    gsap.fromTo(endMessage, 
+      { opacity: 0, y: 20 },
+      { opacity: 1, y: 0, duration: 1, ease: 'power2.out', delay: 0.3 }
+    );
+  }
+
+  // Event listeners
+  releaseBtn.addEventListener('click', () => hideCard('release'));
+  preserveBtn.addEventListener('click', () => hideCard('preserve'));
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    currentIndex = 0;
+    releasedCount = 0;
+    preservedCount = 0;
+    isAnimating = false;
+    endMessage.style.display = 'none';
+    progress.style.display = 'block';
+    actions.style.display = 'flex';
+    gsap.set([actions, progress], { opacity: 1 });
+    gsap.set(endMessage, { opacity: 0 });
+    showCard();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (isAnimating) return;
+    if (e.key === 'ArrowLeft') hideCard('release');
+    if (e.key === 'ArrowRight') hideCard('preserve');
+  });
+
+  // Initialize
+  showCard();
+</script>
+</body>
+</html>
