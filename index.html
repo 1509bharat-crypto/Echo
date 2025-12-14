@@ -160,6 +160,7 @@
         radial-gradient(ellipse at center, transparent 30%, rgba(8, 8, 12, 0.4) 100%),
         linear-gradient(to bottom, transparent 60%, rgba(18, 18, 24, 0.95) 100%);
       pointer-events: none;
+      z-index: 10;
     }
 
     .memory-content {
@@ -174,7 +175,7 @@
     .memory-caption {
       font-family: 'Special Elite', monospace;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 1);
       letter-spacing: 0.03em;
       line-height: 1.5;
     }
@@ -240,7 +241,9 @@
       height: 68px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       cursor: pointer;
       transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
       display: flex;
@@ -432,6 +435,14 @@
 
   <!-- WebGL Background -->
   <canvas id="bgCanvas"></canvas>
+
+  <!-- Material Design Audio -->
+  <audio id="preserveSound" preload="auto">
+    <source src="https://storage.googleapis.com/material-design/publish/material_v_13/assets/0B6Okdz75tqQsTWVKaE5mYkYxcnM/hero_simple-celebration-03.ogg" type="audio/ogg">
+  </audio>
+  <audio id="releaseSound" preload="auto">
+    <source src="https://storage.googleapis.com/material-design/publish/material_v_13/assets/0B6Okdz75tqQsd0NIMF9jTmNUdjA/hero_simple-celebration-02.ogg" type="audio/ogg">
+  </audio>
 
   <!-- Header -->
   <div class="header">
@@ -665,33 +676,33 @@
 
   // Memory data
   const memories = [
-    { image: 'images/20230211_124228.jpg', caption: 'February 11, Amsterdam' },
-    { image: 'images/20230720_192221.jpg', caption: 'July 20, Amsterdam' },
-    { image: 'images/20230805_120449.jpg', caption: 'August 5, Amsterdam' },
-    { image: 'images/20230809_111513.jpg', caption: 'August 9, Amsterdam' },
-    { image: 'images/20230813_202528.jpg', caption: 'August 13, Amsterdam' },
-    { image: 'images/20231104_160332.jpg', caption: 'November 4, Amsterdam' },
-    { image: 'images/20231126_142957.jpg', caption: 'November 26, Amsterdam' },
-    { image: 'images/20231210_192503.jpg', caption: 'December 10, Amsterdam' },
-    { image: 'images/20231213_204157.jpg', caption: 'December 13, Amsterdam' },
-    { image: 'images/20231224_113626.jpg', caption: 'December 24, Amsterdam' },
-    { image: 'images/20240113_203904.jpg', caption: 'January 13, Amsterdam' },
-    { image: 'images/20240117_195003.jpg', caption: 'January 17, Amsterdam' },
-    { image: 'images/20240119_113316.jpg', caption: 'January 19, Amsterdam' },
-    { image: 'images/20240122_190048.jpg', caption: 'January 22, Amsterdam' },
-    { image: 'images/20240122_205947.jpg', caption: 'January 22, Amsterdam' },
-    { image: 'images/20240126_213914.jpg', caption: 'January 26, Amsterdam' },
-    { image: 'images/20240225_111022.jpg', caption: 'February 25, Amsterdam' },
-    { image: 'images/20240301_194634.jpg', caption: 'March 1, Amsterdam' },
-    { image: 'images/20240322_205645.jpg', caption: 'March 22, Amsterdam' },
-    { image: 'images/20240326_190306.jpg', caption: 'March 26, Amsterdam' },
-    { image: 'images/20240422_194040.jpg', caption: 'April 22, Amsterdam' },
-    { image: 'images/20240427_120726.jpg', caption: 'April 27, Amsterdam' },
-    { image: 'images/20240706_160002.jpg', caption: 'July 6, Amsterdam' },
-    { image: 'images/20240810_195253.jpg', caption: 'August 10, Amsterdam' },
-    { image: 'images/20240819_093031.jpg', caption: 'August 19, Amsterdam' },
-    { image: 'images/20240821_145724.jpg', caption: 'August 21, Amsterdam' },
-    { image: 'images/20240901_115400.jpg', caption: 'September 1, Amsterdam' }
+    { image: 'images/20230211_124228.jpg', caption: 'February 11, 2023 · Amsterdam' },
+    { image: 'images/20230720_192221.jpg', caption: 'July 20, 2023 · Amsterdam' },
+    { image: 'images/20230805_120449.jpg', caption: 'August 5, 2023 · Amsterdam' },
+    { image: 'images/20230809_111513.jpg', caption: 'August 9, 2023 · Amsterdam' },
+    { image: 'images/20230813_202528.jpg', caption: 'August 13, 2023 · Amsterdam' },
+    { image: 'images/20231104_160332.jpg', caption: 'November 4, 2023 · Amsterdam' },
+    { image: 'images/20231126_142957.jpg', caption: 'November 26, 2023 · Amsterdam' },
+    { image: 'images/20231210_192503.jpg', caption: 'December 10, 2023 · Amsterdam' },
+    { image: 'images/20231213_204157.jpg', caption: 'December 13, 2023 · Amsterdam' },
+    { image: 'images/20231224_113626.jpg', caption: 'December 24, 2023 · Amsterdam' },
+    { image: 'images/20240113_203904.jpg', caption: 'January 13, 2024 · Amsterdam' },
+    { image: 'images/20240117_195003.jpg', caption: 'January 17, 2024 · Amsterdam' },
+    { image: 'images/20240119_113316.jpg', caption: 'January 19, 2024 · Amsterdam' },
+    { image: 'images/20240122_190048.jpg', caption: 'January 22, 2024 · Amsterdam' },
+    { image: 'images/20240122_205947.jpg', caption: 'January 22, 2024 · Amsterdam' },
+    { image: 'images/20240126_213914.jpg', caption: 'January 26, 2024 · Amsterdam' },
+    { image: 'images/20240225_111022.jpg', caption: 'February 25, 2024 · Amsterdam' },
+    { image: 'images/20240301_194634.jpg', caption: 'March 1, 2024 · Amsterdam' },
+    { image: 'images/20240322_205645.jpg', caption: 'March 22, 2024 · Amsterdam' },
+    { image: 'images/20240326_190306.jpg', caption: 'March 26, 2024 · Amsterdam' },
+    { image: 'images/20240422_194040.jpg', caption: 'April 22, 2024 · Amsterdam' },
+    { image: 'images/20240427_120726.jpg', caption: 'April 27, 2024 · Amsterdam' },
+    { image: 'images/20240706_160002.jpg', caption: 'July 6, 2024 · Amsterdam' },
+    { image: 'images/20240810_195253.jpg', caption: 'August 10, 2024 · Amsterdam' },
+    { image: 'images/20240819_093031.jpg', caption: 'August 19, 2024 · Amsterdam' },
+    { image: 'images/20240821_145724.jpg', caption: 'August 21, 2024 · Amsterdam' },
+    { image: 'images/20240901_115400.jpg', caption: 'September 1, 2024 · Amsterdam' }
   ];
 
   const reflectionPrompts = [
@@ -733,14 +744,16 @@
     memoryCaption.textContent = memory.caption;
     currentEl.textContent = currentIndex + 1;
 
-    gsap.set(card, { opacity: 0, scale: 0.94, y: 20, x: 0, filter: 'blur(12px)' });
+    gsap.set(card, { opacity: 0, scale: 0.94, y: 20, x: 0, rotation: 0, rotationY: 0, filter: 'blur(12px)' });
     gsap.to(card, {
       opacity: 1,
       scale: 1,
       y: 0,
       x: 0,
+      rotation: 0,
+      rotationY: 0,
       filter: 'blur(0px)',
-      duration: 1.4,
+      duration: 1.8,
       ease: 'power3.out'
     });
   }
@@ -748,6 +761,13 @@
   function hideCard(action) {
     if (isAnimating) return;
     isAnimating = true;
+
+    // Play sound
+    const sound = action === 'release'
+      ? document.getElementById('releaseSound')
+      : document.getElementById('preserveSound');
+    sound.currentTime = 0;
+    sound.play().catch(e => console.log('Audio play prevented:', e));
 
     // Update counts
     if (action === 'release') {
@@ -760,14 +780,19 @@
       targetRed = 0;
     }
 
-    // Fade out card with horizontal movement
+    // Fade out card with horizontal movement, rotation, and tilt
     const xOffset = action === 'release' ? -140 : 140;
+    const rotation = action === 'release' ? -8 : 8;
+    const rotationY = action === 'release' ? -5 : 5;
     gsap.to(card, {
       opacity: 0,
       x: xOffset,
+      y: -20,
       scale: 0.94,
+      rotation: rotation,
+      rotationY: rotationY,
       filter: 'blur(10px)',
-      duration: 0.9,
+      duration: 1.2,
       ease: 'power3.inOut',
       onComplete: () => {
         currentIndex++;
